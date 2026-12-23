@@ -1,0 +1,40 @@
+name: build
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  macos:
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure
+        run: cmake -B build -DCMAKE_BUILD_TYPE=Release
+      - name: Build
+        run: cmake --build build --config Release --target FeedbackKiller_VST3 FeedbackKiller_AU -j 4
+      - name: Test DSP core
+        run: cmake --build build --target fk_sim -j 4 && ./build/fk_sim quick
+      - name: Package
+        run: |
+          mkdir out
+          cp -R "build/FeedbackKiller_artefacts/Release/VST3/Feedback Killer.vst3" out/
+          cp -R "build/FeedbackKiller_artefacts/Release/AU/Feedback Killer.component" out/
+          cd out && zip -r ../FeedbackKiller-macOS.zip .
+      - uses: actions/upload-artifact@v4
+        with:
+          name: FeedbackKiller-macOS
+          path: FeedbackKiller-macOS.zip
+
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure
+        run: cmake -B build
+      - name: Build
+        run: cmake --build build --config Release --target FeedbackKiller_VST3
+      - uses: actions/upload-artifact@v4
+        with:
+          name: FeedbackKiller-Windows-VST3
+          path: build/FeedbackKiller_artefacts/Release/VST3
