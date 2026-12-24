@@ -1,0 +1,23 @@
+name: retry-mac
+
+# Re-runs the failed jobs of "build" automatically (GitHub macOS runners are often
+# not available). Stops after 20 attempts. Delete this file to turn it off.
+on:
+  workflow_run:
+    workflows: [build]
+    types: [completed]
+
+permissions:
+  actions: write
+
+jobs:
+  rerun:
+    if: github.event.workflow_run.conclusion == 'failure' && github.event.workflow_run.run_attempt < 20
+    runs-on: ubuntu-latest
+    steps:
+      - name: Wait a bit, then re-run failed jobs
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          sleep 60
+          gh run rerun ${{ github.event.workflow_run.id }} --failed -R ${{ github.repository }}
